@@ -1,0 +1,62 @@
+{
+  "components": [
+    {
+      "text": "## Akceptacja zaliczki\n\n**Wnioskujący:** {{wnioskujacy}}\n\n**Typ:** {{typDelegacji}}\n\n**Cel:** {{cel}}\n\n**Kwota:** {{kwota}} {{#if waluta}}{{waluta}}{{/if}}{{#if waluta = null}}PLN{{/if}}\n\n{{#if kurs}}**Kurs NBP:** {{kurs}} (tabela {{tabelaKursu}} z {{dataKursu}})\n\n{{/if}}**Kwota w PLN:** {{kwotaPln}} zł",
+      "type": "text",
+      "id": "Text_Podsumowanie"
+    },
+    {
+      "type": "table",
+      "label": "Planowane koszty",
+      "dataSource": "=koszty",
+      "conditional": {
+        "hide": "=koszty = null or count(koszty) = 0"
+      },
+      "id": "Table_Koszty",
+      "columns": [
+        {
+          "label": "Pozycja",
+          "key": "opis"
+        },
+        {
+          "label": "Kwota",
+          "key": "kwotaPozycji"
+        }
+      ]
+    },
+    {
+      "label": "Decyzja",
+      "values": [
+        {
+          "label": "Akceptuję",
+          "value": "ZAAKCEPTOWANY"
+        },
+        {
+          "label": "Odrzucam",
+          "value": "ODRZUCONY"
+        }
+      ],
+      "type": "radio",
+      "id": "Field_Decyzja",
+      "key": "decyzja",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Komentarz",
+      "type": "textarea",
+      "id": "Field_Komentarz",
+      "key": "komentarz"
+    }
+  ],
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.53.0"
+  },
+  "schemaVersion": 19,
+  "type": "default",
+  "id": "akceptacja-zaliczki"
+}

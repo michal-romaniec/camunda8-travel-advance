@@ -1,0 +1,54 @@
+{
+  "$schema": "https://unpkg.com/@camunda/zeebe-element-templates-json-schema/resources/schema.json",
+  "name": "Powiadomienie aktora",
+  "id": "pl.romaniec.powiadomienie-aktora",
+  "version": 3,
+  "description": "Wysłanie powiadomienia do aktora",
+  "appliesTo": ["bpmn:Task"],
+  "elementType": {
+    "value": "bpmn:ServiceTask"
+  },
+  "icon": {
+    "contents": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%231f2937'%20stroke-width='2'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='5'%20width='18'%20height='14'%20rx='2'/%3E%3Cpath%20d='M3%207l9%206%209-6'/%3E%3C/svg%3E"
+  },
+  "properties": [
+    {
+      "type": "Hidden",
+      "value": "powiadomienie",
+      "binding": {
+        "type": "zeebe:taskDefinition", "property": "type"
+      }
+    },
+    {
+      "type": "Dropdown",
+      "id": "rodzaj",
+      "label": "Rodzaj powiadomienia",
+      "choices": [
+        {"name": "Przypomnienie (do przełożonego)", "value": "PRZYPOMNIENIE"},
+        {"name": "Wg statusu wniosku (do wnioskującego)", "value": "=status"},
+        {"name": "Inny (ręcznie)", "value": "INNY"}
+      ],
+      "binding": {
+        "type": "zeebe:input", "name": "rodzajPowiadomienia"
+      }
+    },
+    {
+      "label": "Aktor (adresat)",
+      "type": "String",
+      "feel": "optional",
+      "description": "Login albo wyrażenie FEEL, np. =wnioskujacy",
+      "binding": { "type": "zeebe:input", "name": "adresat" },
+      "constraints": { "notEmpty": true },
+      "condition": { "property": "rodzaj", "equals": "INNY" }
+    },
+    {
+      "label": "Treść",
+      "type": "Text",
+      "feel": "optional",
+      "description": "Tekst albo FEEL, np. =\"Zaliczka \" + string(kwotaPln) + \" zł\"",
+      "binding": { "type": "zeebe:input", "name": "tresc" },
+      "constraints": { "notEmpty": true },
+      "condition": { "property": "rodzaj", "equals": "INNY" }
+    }
+  ]
+}

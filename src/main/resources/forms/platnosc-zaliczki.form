@@ -1,0 +1,96 @@
+{
+  "components": [
+    {
+      "text": "## Wypłata zaliczki\n\n**Wnioskujący:** {{wnioskujacy}}\n\n**Typ:** {{typDelegacji}}\n\n**Cel:** {{cel}}\n\n**Rachunek:** {{rachunek}}\n\n**Kwota:** {{kwota}} {{#if waluta}}{{waluta}}{{/if}}{{#if waluta = null}}PLN{{/if}}\n\n{{#if kurs}}**Kurs NBP:** {{kurs}} (tabela {{tabelaKursu}} z {{dataKursu}})\n\n{{/if}}**Kwota w PLN:** {{kwotaPln}} zł{{#if decyzja}}\n\n**Zaakceptował:** {{manager}}{{/if}}",
+      "type": "text",
+      "id": "Text_Podsumowanie",
+      "layout": {
+        "row": "Row_0hpprgk"
+      }
+    },
+    {
+      "type": "table",
+      "label": "Planowane koszty",
+      "dataSource": "=koszty",
+      "conditional": {
+        "hide": "=koszty = null or count(koszty) = 0"
+      },
+      "id": "Table_Koszty",
+      "columns": [
+        {
+          "label": "Pozycja",
+          "key": "opis"
+        },
+        {
+          "label": "Kwota",
+          "key": "kwotaPozycji"
+        }
+      ],
+      "layout": {
+        "row": "Row_15b1dtg"
+      }
+    },
+    {
+      "subtype": "date",
+      "type": "datetime",
+      "id": "Field_DataPrzelewu",
+      "key": "dataPrzelewu",
+      "dateLabel": "Data przelewu",
+      "validate": {
+        "required": true
+      },
+      "layout": {
+        "row": "Row_12wveq4"
+      }
+    },
+    {
+      "label": "Kwota przelewu",
+      "type": "number",
+      "id": "Field_KwotaWyplacona",
+      "key": "kwotaWyplacona",
+      "decimalDigits": 2,
+      "validate": {
+        "required": true,
+        "min": 0.01
+      },
+      "layout": {
+        "row": "Row_06prjdy"
+      }
+    },
+    {
+      "label": "Waluta przelewu",
+      "values": [
+        {
+          "label": "PLN",
+          "value": "PLN"
+        },
+        {
+          "label": "EUR",
+          "value": "EUR"
+        },
+        {
+          "label": "USD",
+          "value": "USD"
+        }
+      ],
+      "type": "select",
+      "id": "Field_WalutaWyplaty",
+      "key": "walutaWyplaty",
+      "validate": {
+        "required": true
+      },
+      "layout": {
+        "row": "Row_1wxpfo4"
+      }
+    }
+  ],
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.53.0"
+  },
+  "schemaVersion": 19,
+  "type": "default",
+  "id": "platnosc-zaliczki"
+}

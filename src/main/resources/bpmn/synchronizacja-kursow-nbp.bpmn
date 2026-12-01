@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_SynchronizacjaKursow" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.53.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <bpmn:process id="synchronizacja-kursow-nbp" name="Synchronizacja kursów NBP" isExecutable="true">
+    <bpmn:startEvent id="Start_Codziennie" name="cron: pn–pt 12:30">
+      <bpmn:outgoing>Flow_Timer</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_Codziennie">
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">0 30 12 * * MON-FRI</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:startEvent id="Start_Recznie" name="Uruchomienie ręczne">
+      <bpmn:outgoing>Flow_Recznie</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_Start">
+      <bpmn:incoming>Flow_Timer</bpmn:incoming>
+      <bpmn:incoming>Flow_1kun9ps</bpmn:incoming>
+      <bpmn:incoming>Flow_0dkhvyv</bpmn:incoming>
+      <bpmn:outgoing>Flow_DoPobrania</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_PobierzKursy" name="Pobierz Tabelę A z NBP">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="nbp-pobierz-kursy" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_DoPobrania</bpmn:incoming>
+      <bpmn:outgoing>Flow_1ktmnmy</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_KursyZapisane" name="Kursy zapisane">
+      <bpmn:incoming>Flow_0drtz6w</bpmn:incoming>
+      <bpmn:incoming>Flow_1ktmnmy</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Timer" sourceRef="Start_Codziennie" targetRef="Gateway_Start" />
+    <bpmn:sequenceFlow id="Flow_Recznie" sourceRef="Start_Recznie" targetRef="Activity_08w78vn" />
+    <bpmn:sequenceFlow id="Flow_DoPobrania" sourceRef="Gateway_Start" targetRef="Task_PobierzKursy" />
+    <bpmn:userTask id="Activity_11px1mr" name="Zadanie operatora">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition externalReference="import-nbp-operator" />
+        <zeebe:assignmentDefinition assignee="=operator" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1mb69bi</bpmn:incoming>
+      <bpmn:outgoing>Flow_0jhfiuz</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Activity_13se7ux" name="Powiadomienie operatora" zeebe:modelerTemplate="pl.romaniec.powiadomienie-aktora" zeebe:modelerTemplateVersion="3" zeebe:modelerTemplateIcon="data:image/svg+xml,%3Csvg%20xmlns=&#39;http://www.w3.org/2000/svg&#39;%20viewBox=&#39;0%200%2024%2024&#39;%20fill=&#39;none&#39;%20stroke=&#39;%231f2937&#39;%20stroke-width=&#39;2&#39;%20stroke-linejoin=&#39;round&#39;%3E%3Crect%20x=&#39;3&#39;%20y=&#39;5&#39;%20width=&#39;18&#39;%20height=&#39;14&#39;%20rx=&#39;2&#39;/%3E%3Cpath%20d=&#39;M3%207l9%206%209-6&#39;/%3E%3C/svg%3E">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="powiadomienie" />
+        <zeebe:ioMapping>
+          <zeebe:input source="INNY" target="rodzajPowiadomienia" />
+          <zeebe:input source="=operator" target="adresat" />
+          <zeebe:input source="=&#34;Uwaga! Dzisiejsza próba importu kursów walut zakończyła się niepowodzeniem: &#34; + (if errorMessage != null then errorMessage else &#34; - &#34;) + &#34;. Zaloguj się do aplikacji i uruchom import ponownie lub uzupełnij kursy ręcznie.&#34;" target="tresc" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0fp3dxe</bpmn:incoming>
+      <bpmn:incoming>Flow_1rzyf9a</bpmn:incoming>
+      <bpmn:outgoing>Flow_1mb69bi</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_1mb69bi" sourceRef="Activity_13se7ux" targetRef="Activity_11px1mr" />
+    <bpmn:serviceTask id="Activity_1ycd9xk" name="Zapis kursów">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="zapis-kursow" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0l05wci</bpmn:incoming>
+      <bpmn:outgoing>Flow_0drtz6w</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_1a3zqtp" name="Działanie operatora" default="Flow_1kun9ps">
+      <bpmn:incoming>Flow_0jhfiuz</bpmn:incoming>
+      <bpmn:outgoing>Flow_0l05wci</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1kun9ps</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_0jhfiuz" sourceRef="Activity_11px1mr" targetRef="Gateway_1a3zqtp" />
+    <bpmn:sequenceFlow id="Flow_0l05wci" name="Kursy wprowadzone przez operatora" sourceRef="Gateway_1a3zqtp" targetRef="Activity_1ycd9xk">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=zapis = "RECZNY"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_0drtz6w" sourceRef="Activity_1ycd9xk" targetRef="End_KursyZapisane" />
+    <bpmn:sequenceFlow id="Flow_1kun9ps" name="Ponowny import" sourceRef="Gateway_1a3zqtp" targetRef="Gateway_Start" />
+    <bpmn:boundaryEvent id="Event_00viv8l" name="Błąd importu NBP" attachedToRef="Task_PobierzKursy">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=errorMessage" target="errorMessage" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_1ls6awd</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_1mqwuds" errorRef="Error_0whf5g0" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="Flow_1ls6awd" sourceRef="Event_00viv8l" targetRef="Gateway_0sadk9o" />
+    <bpmn:sequenceFlow id="Flow_1ktmnmy" sourceRef="Task_PobierzKursy" targetRef="End_KursyZapisane" />
+    <bpmn:serviceTask id="Activity_1omfy2k" name="Wyznaczenie operatora">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="wyznacz-operatora" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_14irzer</bpmn:incoming>
+      <bpmn:outgoing>Flow_0fp3dxe</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_0fp3dxe" sourceRef="Activity_1omfy2k" targetRef="Activity_13se7ux" />
+    <bpmn:scriptTask id="Activity_08w78vn" name="Ustawienie operatora">
+      <bpmn:extensionElements>
+        <zeebe:script expression="=if operator != null then operator else &#34;demo&#34;" resultVariable="operator" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Recznie</bpmn:incoming>
+      <bpmn:outgoing>Flow_0dkhvyv</bpmn:outgoing>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_0dkhvyv" sourceRef="Activity_08w78vn" targetRef="Gateway_Start" />
+    <bpmn:exclusiveGateway id="Gateway_0sadk9o" name="Czy wyznaczyć operatora?" default="Flow_14irzer">
+      <bpmn:incoming>Flow_1ls6awd</bpmn:incoming>
+      <bpmn:outgoing>Flow_14irzer</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1rzyf9a</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_14irzer" sourceRef="Gateway_0sadk9o" targetRef="Activity_1omfy2k" />
+    <bpmn:sequenceFlow id="Flow_1rzyf9a" name="Operator wyznaczony" sourceRef="Gateway_0sadk9o" targetRef="Activity_13se7ux">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=operator != null</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmn:error id="Error_0whf5g0" name="NBP error" errorCode="NBP_ERROR" />
+  <bpmndi:BPMNDiagram id="Diagram_SynchronizacjaKursow">
+    <bpmndi:BPMNPlane id="Plane_SynchronizacjaKursow" bpmnElement="synchronizacja-kursow-nbp">
+      <bpmndi:BPMNShape id="Gateway_Start_di" bpmnElement="Gateway_Start" isMarkerVisible="true">
+        <dc:Bounds x="435" y="155" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_KursyZapisane_di" bpmnElement="End_KursyZapisane">
+        <dc:Bounds x="892" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="872" y="138" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PobierzKursy_di" bpmnElement="Task_PobierzKursy">
+        <dc:Bounds x="620" y="140" width="120" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_04agu3i_di" bpmnElement="Activity_08w78vn">
+        <dc:Bounds x="290" y="140" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Recznie_di" bpmnElement="Start_Recznie">
+        <dc:Bounds x="182" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="155" y="206.5" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Codziennie_di" bpmnElement="Start_Codziennie">
+        <dc:Bounds x="182" y="62" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="157" y="105" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0f9tplg_di" bpmnElement="Activity_13se7ux">
+        <dc:Bounds x="630" y="490" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0u7p75f_di" bpmnElement="Activity_1ycd9xk">
+        <dc:Bounds x="860" y="700" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1a3zqtp_di" bpmnElement="Gateway_1a3zqtp" isMarkerVisible="true">
+        <dc:Bounds x="655" y="715" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="656" y="772" width="48" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0sadk9o_di" bpmnElement="Gateway_0sadk9o" isMarkerVisible="true">
+        <dc:Bounds x="655" y="275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="712" y="286" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0m7k6qr_di" bpmnElement="Activity_1omfy2k">
+        <dc:Bounds x="630" y="370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0lqvwp8_di" bpmnElement="Activity_11px1mr">
+        <dc:Bounds x="630" y="600" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_00viv8l_di" bpmnElement="Event_00viv8l">
+        <dc:Bounds x="662" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="696" y="233" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Timer_di" bpmnElement="Flow_Timer">
+        <di:waypoint x="218" y="80" />
+        <di:waypoint x="460" y="80" />
+        <di:waypoint x="460" y="155" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1kun9ps_di" bpmnElement="Flow_1kun9ps">
+        <di:waypoint x="655" y="740" />
+        <di:waypoint x="460" y="740" />
+        <di:waypoint x="460" y="205" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="518" y="723" width="79" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0dkhvyv_di" bpmnElement="Flow_0dkhvyv">
+        <di:waypoint x="390" y="180" />
+        <di:waypoint x="435" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DoPobrania_di" bpmnElement="Flow_DoPobrania">
+        <di:waypoint x="485" y="180" />
+        <di:waypoint x="620" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0drtz6w_di" bpmnElement="Flow_0drtz6w">
+        <di:waypoint x="910" y="700" />
+        <di:waypoint x="910" y="198" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1ktmnmy_di" bpmnElement="Flow_1ktmnmy">
+        <di:waypoint x="740" y="180" />
+        <di:waypoint x="892" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Recznie_di" bpmnElement="Flow_Recznie">
+        <di:waypoint x="218" y="180" />
+        <di:waypoint x="290" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1mb69bi_di" bpmnElement="Flow_1mb69bi">
+        <di:waypoint x="680" y="570" />
+        <di:waypoint x="680" y="600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0jhfiuz_di" bpmnElement="Flow_0jhfiuz">
+        <di:waypoint x="680" y="680" />
+        <di:waypoint x="680" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0fp3dxe_di" bpmnElement="Flow_0fp3dxe">
+        <di:waypoint x="680" y="450" />
+        <di:waypoint x="680" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1rzyf9a_di" bpmnElement="Flow_1rzyf9a">
+        <di:waypoint x="655" y="300" />
+        <di:waypoint x="550" y="300" />
+        <di:waypoint x="550" y="530" />
+        <di:waypoint x="630" y="530" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="580" y="265.5" width="60" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0l05wci_di" bpmnElement="Flow_0l05wci">
+        <di:waypoint x="705" y="740" />
+        <di:waypoint x="860" y="740" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="744" y="700" width="78" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1ls6awd_di" bpmnElement="Flow_1ls6awd">
+        <di:waypoint x="680" y="238" />
+        <di:waypoint x="680" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14irzer_di" bpmnElement="Flow_14irzer">
+        <di:waypoint x="680" y="325" />
+        <di:waypoint x="680" y="370" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

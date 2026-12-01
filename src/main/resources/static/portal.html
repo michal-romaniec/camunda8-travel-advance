@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zaliczki — portal testowy</title>
+<!-- form-js: ta sama biblioteka formularzy, której używa Tasklist -->
+<link rel="stylesheet" href="https://unpkg.com/@bpmn-io/form-js@2.2.0/dist/assets/form-js.css">
+<script src="https://unpkg.com/@bpmn-io/form-js@2.2.0/dist/form-viewer.umd.js"></script>
+<style>
+  :root { --c: #1f2937; --muted: #6b7280; --line: #d1d5db; --acc: #2563eb; --bad: #991b1b; --badbg: #fef2f2; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; color: var(--c); margin: 0; background: #f9fafb; }
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: .75rem 1rem; }
+  h1 { font-size: 1.2rem; margin: 0 0 .5rem; }
+  nav button { border: 1px solid var(--line); background: #fff; padding: .45rem .9rem; border-radius: 6px; cursor: pointer; margin: 0 .3rem .3rem 0; }
+  nav button.on { background: var(--acc); color: #fff; border-color: var(--acc); }
+  main { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.2fr); gap: 1rem; padding: 1rem; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1rem; }
+  h2 { font-size: 1rem; margin: 0 0 .75rem; }
+  .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: .75rem; }
+  input, select { padding: .4rem; border: 1px solid var(--line); border-radius: 4px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn { padding: .45rem .9rem; border-radius: 6px; border: 1px solid var(--acc); background: var(--acc); color: #fff; cursor: pointer; }
+  .btn.sec { background: #fff; color: var(--acc); }
+  .item { border: 1px solid var(--line); border-radius: 6px; padding: .6rem .75rem; margin-bottom: .5rem; cursor: pointer; }
+  .item:hover { border-color: var(--acc); }
+  .item.sel { border-color: var(--acc); box-shadow: 0 0 0 2px #dbeafe; }
+  .meta { color: var(--muted); font-size: .82rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: left; padding: .35rem .4rem; border-bottom: 1px solid #eee; vertical-align: top; }
+  .tag { display: inline-block; padding: .05rem .45rem; border-radius: 999px; font-size: .78rem; background: #eef2ff; }
+  .tag.ok { background: #dcfce7; } .tag.no { background: #fee2e2; } .tag.inc { background: #fde68a; }
+  .blad { background: var(--badbg); color: var(--bad); padding: .5rem .75rem; border-radius: 6px; margin: .5rem 0; }
+  #info { min-height: 1.4rem; font-size: .9rem; }
+  label.l { display: block; font-size: .85rem; margin: .5rem 0 .2rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Zaliczka na delegację — portal testowy</h1>
+  <nav>
+    <button data-rola="pracownik" class="on">Pracownik</button>
+    <button data-rola="manager">Manager</button>
+    <button data-rola="platnosci">Dział płatności</button>
+    <button data-rola="operator">Operator kursów</button>
+  </nav>
+  <div class="row" style="margin:.4rem 0 0">
+    <span>Użytkownik:</span><select id="login"></select>
+    <span class="meta" id="opisRoli"></span>
+    <button class="btn sec" onclick="odswiez()">Odśwież</button>
+  </div>
+  <div id="info" class="meta"></div>
+</header>
+
+<main>
+  <section id="lewa"></section>
+  <section id="prawa"><h2>Szczegóły</h2><p class="meta">Wybierz zadanie z listy.</p></section>
+</main>
+
+<script>
+const dzisISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const ROLE = {
+  pracownik: { opis: 'wnioskujący — nowy wniosek, moje zadania i moje wnioski' },
+  manager:   { opis: 'zadania przypisane do mnie (akceptacja przełożonego)' },
+  platnosci: { opis: 'zadania grupy „platnosci” — przyjmij do realizacji, potem zakończ' },
+  operator:  { opis: 'zadania z formularzem zewnętrznym import-nbp-operator' }
+};
+// Użytkownik zapamiętany osobno dla każdej roli (domyślne ustawiane po wczytaniu listy loginów)
+const wybrany = {};
+let rola = 'pracownik';
+let timerOdswiez = null;
+// Odświeżenie po zakończeniu zadania — z opóźnieniem, bo wyszukiwanie widzi zmianę po chwili.
+// Anulowane, gdy użytkownik w międzyczasie przejdzie gdzie indziej.
+function zaplanujOdswiez() { clearTimeout(timerOdswiez); timerOdswiez = setTimeout(odswiez, 2000); }
+const $ = id => document.getElementById(id);
+const login = () => $('login').value.trim() || 'demo';
+const info = (t, blad) => { $('info').textContent = t || ''; $('info').style.color = blad ? 'var(--bad)' : ''; };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function api(url, opt) {
+  const r = await fetch(url, opt);
+  if (!r.ok) {
+    const t = await r.text();
+    let msg = t;
+    try { msg = JSON.parse(t).message || t; } catch (e) { /* nie JSON */ }
+    throw new Error((r.status === 409 ? '' : 'HTTP ' + r.status + ': ') + String(msg).slice(0, 300));
+  }
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  rola = b.dataset.rola;
+  $('login').value = wybrany[rola];
+  odswiez();
+});
+$('login').onchange = () => { wybrany[rola] = login(); odswiez(); };
+
+async function wczytajUzytkownikow() {
+  const u = await api('/api/uzytkownicy');
+  $('login').innerHTML = u.wszyscy.map(l => `<option>${esc(l)}</option>`).join('');
+  const pracownik = u.wszyscy.find(l => !u.przelozeni.includes(l) && l !== u.operator) || u.wszyscy[0];
+  const manager = (u.przelozonyDla || {})[pracownik] || u.przelozeni[0];
+  Object.assign(wybrany, { pracownik, manager, platnosci: u.operator, operator: u.operator });
+  $('login').value = wybrany[rola];
+}
+
+function wyczyscPrawa(tekst) {
+  $('prawa').innerHTML = '<h2>Szczegóły</h2><p class="meta">' + (tekst || 'Wybierz zadanie z listy.') + '</p>';
+}
+
+async function odswiez(zachowajPrawa) {
+  clearTimeout(timerOdswiez);
+  $('opisRoli').textContent = ROLE[rola].opis;
+  if (zachowajPrawa !== true) wyczyscPrawa();
+  info('Ładowanie…');
+  try {
+    if (rola === 'pracownik') await widokPracownika();
+    else if (rola === 'manager') await widokZadan({ assignee: login() }, 'Moje zadania');
+    else if (rola === 'platnosci') await widokZadan({ candidateGroup: 'platnosci' }, 'Zadania działu płatności');
+    else await widokOperatora();
+    info('');
+  } catch (e) { info('Błąd: ' + e.message, true); }
+}
+
+// ---------- pracownik ----------
+async function widokPracownika() {
+  const [zadania, wnioski] = await Promise.all([
+    api('/api/zadania?assignee=' + encodeURIComponent(login())),
+    api('/api/wnioski?wnioskujacy=' + encodeURIComponent(login()))
+  ]);
+  const L = $('lewa');
+  L.innerHTML = `<h2>Pracownik: ${esc(login())}</h2>
+    <div class="row"><button class="btn" id="nowy">Nowy wniosek</button></div>
+    <h2>Moje zadania</h2><div id="zad"></div>
+    <h2 style="margin-top:1rem">Moje wnioski</h2><div id="wn"></div>`;
+  $('nowy').onclick = nowyWniosek;
+  listaZadan($('zad'), zadania);
+  $('wn').innerHTML = wnioski.length ? `<table><tr><th>Cel</th><th>Kwota</th><th>Etap / status</th></tr>${
+    wnioski.map(w => {
+      const z = w.zmienne || {};
+      const kwota = z.kwota != null ? `${z.kwota} ${z.waluta || 'PLN'}` + (z.waluta && z.waluta !== 'PLN' && z.kwotaPln != null ? `<div class="meta">${z.kwotaPln} zł</div>` : '') : '';
+      const stan = w.incydent ? '<span class="tag inc">incydent</span>'
+        : w.stan === 'COMPLETED' ? `<span class="tag ${z.status === 'ODRZUCONY' ? 'no' : 'ok'}">${esc(z.status || 'zakończony')}</span>`
+        : `<span class="tag">${esc(w.etap || 'w toku')}</span>`;
+      return `<tr><td>${esc(z.cel || '— (formularz niewypełniony)')}<div class="meta">${w.processInstanceKey}</div></td><td>${kwota}</td><td>${stan}</td></tr>`;
+    }).join('')}</table>` : '<p class="meta">Brak wniosków.</p>';
+}
+
+async function nowyWniosek() {
+  try {
+    info('Uruchamiam proces…');
+    const { processInstanceKey } = await api('/api/wnioski?wnioskujacy=' + encodeURIComponent(login()), { method: 'POST' });
+    // Zadanie pojawia się w wyszukiwaniu z opóźnieniem (baza pomocnicza zasilana asynchronicznie)
+    for (let i = 0; i < 20; i++) {
+      info(`Proces ${processInstanceKey} uruchomiony — czekam na zadanie „Złożenie wniosku”… (${i + 1})`);
+      const z = await api(`/api/zadania?assignee=${encodeURIComponent(login())}&processInstanceKey=${processInstanceKey}`);
+      if (z.length) { info(''); await widokPracownika(); otworzFormularz(z[0]); return; }
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    info('Zadanie jeszcze się nie pojawiło — kliknij Odśwież za chwilę.', true);
+  } catch (e) { info('Błąd: ' + e.message, true); }
+}
+
+// ---------- zadania z formularzem Camundy ----------
+async function widokZadan(filtr, tytul) {
+  const q = new URLSearchParams(filtr).toString();
+  const zadania = await api('/api/zadania?' + q);
+  $('lewa').innerHTML = `<h2>${esc(tytul)}</h2><div id="zad"></div>`;
+  listaZadan($('zad'), zadania);
+}
+
+function listaZadan(el, zadania) {
+  if (!zadania.length) { el.innerHTML = '<p class="meta">Brak otwartych zadań. Nowe pojawiają się z kilkusekundowym opóźnieniem.</p>'; return; }
+  el.innerHTML = '';
+  zadania.forEach(t => {
+    const z = t.zmienne || {};
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.innerHTML = `<strong>${esc(t.nazwa)}</strong>
+      <div>${[z.cel, z.kwota != null ? z.kwota + ' ' + (z.waluta || 'PLN') : null, z.wnioskujacy].filter(Boolean).map(esc).join(' · ')}</div>
+      <div class="meta">zadanie ${t.key} · ${t.assignee ? (t.grupy && t.grupy.length ? 'w realizacji: ' : 'przypisane: ') + esc(t.assignee) : 'grupa ' + esc((t.grupy || []).join(', ')) + ' · <b>do przyjęcia</b>'}</div>`;
+    d.onclick = () => { el.querySelectorAll('.item').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); otworzFormularz(t); };
+    el.appendChild(d);
+  });
+}
+
+async function otworzFormularz(t) {
+  clearTimeout(timerOdswiez);
+  const P = $('prawa');
+  const moje = t.assignee === login();
+  const stan = !t.assignee ? 'Zadanie czeka na przyjęcie do realizacji.'
+    : moje ? 'Realizujesz to zadanie.' : 'Zadanie realizuje ' + esc(t.assignee) + '.';
+  P.innerHTML = `<h2>${esc(t.nazwa)}</h2><div class="meta">zadanie ${t.key} · instancja ${t.processInstanceKey} · ${stan}</div><div id="form"></div>
+    <div class="row" style="margin-top:.75rem">
+      ${!t.assignee ? '<button class="btn" id="przyjmij">Przyjmij do realizacji</button>' : ''}
+      <button class="btn" id="wyslij" ${moje ? '' : 'disabled'}>Zakończ zadanie</button>
+    </div>`;
+  if ($('przyjmij')) $('przyjmij').onclick = async () => {
+    try {
+      await api(`/api/zadania/${t.key}/przyjmij?kto=${encodeURIComponent(login())}`, { method: 'POST' });
+      info('Zadanie przyjęte do realizacji.');
+      await otworzFormularz({ ...t, assignee: login() });
+      // odśwież tylko listę (formularz zostaje otwarty)
+      timerOdswiez = setTimeout(() => odswiez(true), 2000);
+    } catch (e) { info('Błąd: ' + e.message, true); }
+  };
+
+  try {
+    const { schemat, dane } = await api(`/api/zadania/${t.key}/formularz`);
+    const form = new FormViewer.Form({ container: $('form') });
+    await form.importSchema(schemat, dane);
+    $('wyslij').onclick = async () => {
+      if (!moje) return;
+      const { data, errors } = form.submit();
+      if (Object.keys(errors).length) { info('Popraw pola formularza.', true); return; }
+      try {
+        await api(`/api/zadania/${t.key}/zakoncz?kto=${encodeURIComponent(login())}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+        });
+        info('Zadanie zakończone — proces toczy się dalej. Lista odświeży się za chwilę.');
+        wyczyscPrawa('Zakończono zadanie ' + t.key + '.');
+        zaplanujOdswiez();
+      } catch (e) { info('Błąd: ' + e.message, true); }
+    };
+  } catch (e) { P.insertAdjacentHTML('beforeend', `<div class="blad">${esc(e.message)}</div>`); }
+}
+
+// ---------- operator (formularz zewnętrzny, własny HTML) ----------
+async function widokOperatora() {
+  const zadania = await api('/operator/zadania?operator=' + encodeURIComponent(login()));
+  const L = $('lewa');
+  L.innerHTML = `<h2>Operator: ${esc(login())}</h2>
+    <div class="row"><button class="btn" id="import">Uruchom import kursów</button></div>
+    <p class="meta">Ręczny start procesu synchronizacji. Jeśli import się nie uda, zadanie trafi do uruchamiającego.</p>
+    <h2>Zadania operatora</h2><div id="zad"></div>`;
+  $('import').onclick = async () => {
+    try {
+      const { processInstanceKey } = await api('/operator/import?operator=' + encodeURIComponent(login()), { method: 'POST' });
+      info('Import uruchomiony (instancja ' + processInstanceKey + ') — wynik w Operate; przy awarii NBP zadanie pojawi się tu po ok. 20 s.');
+      zaplanujOdswiez();
+    } catch (e) { info('Błąd: ' + e.message, true); }
+  };
+  if (!zadania.length) { $('zad').innerHTML = '<p class="meta">Brak otwartych zadań.</p>'; return; }
+  zadania.forEach(z => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.innerHTML = `<strong>${esc(z.nazwa)}</strong><div class="meta">zadanie ${z.key} · instancja ${z.processInstanceKey}</div>`;
+    d.onclick = () => { L.querySelectorAll('.item').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); formularzOperatora(z); };
+    $('zad').appendChild(d);
+  });
+}
+
+function formularzOperatora(z) {
+  clearTimeout(timerOdswiez);
+  const P = $('prawa');
+  P.innerHTML = `<h2>${esc(z.nazwa)}</h2>
+    ${z.bladNbp ? `<div class="blad">${esc(z.bladNbp)}</div>` : ''}
+    <p class="meta">Formularz zewnętrzny (externalReference = import-nbp-operator) — Tasklist go nie wyświetla.</p>
+    <label class="l">Kurs EUR</label><input type="number" step="0.0001" min="0" id="eur">
+    <label class="l">Kurs USD</label><input type="number" step="0.0001" min="0" id="usd">
+    <label class="l">Data opublikowania tabeli</label><input type="date" id="dataTabeli" max="${dzisISO()}" value="${dzisISO()}">
+    <div class="meta">Kurs obowiązuje od dnia następującego po publikacji tabeli.</div>
+    <div class="row" style="margin-top:.75rem">
+      <button class="btn" id="zap">Zapisz kursy</button><button class="btn sec" id="pon">Ponów import</button>
+    </div>`;
+  $('zap').onclick = () => {
+    const eur = $('eur').value, usd = $('usd').value, data = $('dataTabeli').value;
+    if (!(eur > 0 && usd > 0)) { info('Podaj oba kursy większe od zera.', true); return; }
+    if (!data) { info('Podaj datę opublikowania tabeli.', true); return; }
+    zakonczOperatora(`/operator/zadania/${z.key}/kursy`, new URLSearchParams({ rateEur: eur, rateUsd: usd, tableDate: data }));
+  };
+  $('pon').onclick = () => zakonczOperatora(`/operator/zadania/${z.key}/ponow`);
+}
+
+async function zakonczOperatora(url, body) {
+  try {
+    await api(url, { method: 'POST', body });
+    info('Zadanie zakończone — proces toczy się dalej.');
+    wyczyscPrawa();
+    zaplanujOdswiez();
+  } catch (e) { info('Błąd: ' + e.message, true); }
+}
+
+wczytajUzytkownikow().then(odswiez).catch(e => info('Błąd: ' + e.message, true));
+</script>
+</body>
+</html>

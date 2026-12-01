@@ -1,0 +1,42 @@
+server:
+  port: 8090   # 8080 is for Camunda 8 Run (Operate, Tasklist, REST API)
+  error:
+    include-message: always   # message from ResponseStatusException is forwarded
+
+spring:
+  application:
+    name: TravelAdvanceApplication
+  profiles:
+    active: demo
+  datasource:
+    # database file in ./data
+    url: jdbc:h2:file:./data/zaliczka;AUTO_SERVER=TRUE
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always        # schema.sql (CREATE TABLE IF NOT EXISTS)
+  h2:
+    console:
+      enabled: true       # http://localhost:8090/h2-console
+
+camunda:
+  client:
+    mode: self-managed
+    auth:
+      method: none          # local Camunda 8 Run without API authorization
+    grpc-address: http://localhost:26500
+    rest-address: http://localhost:8080
+
+traveladvance:
+  operator: demo            # default operator login (for cron nbp import)
+
+nbp:
+  url: https://api.nbp.pl/api
+  #url: https://api.nbp.pl/apiTest123 - url for failure test
+  table-path: /exchangerates/tables/A/last/2/?format=json #demo should import to latest tables at once (for calculation 'today' amounts we need 'yesterday' currency rate)
+  #table-path: /exchangerates/tables/A/?format=json
+
+logging:
+  level:
+    pl.romaniec.traveladvance: INFO

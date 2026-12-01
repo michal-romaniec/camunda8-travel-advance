@@ -1,0 +1,165 @@
+{
+  "components": [
+    {
+      "text": "## Wniosek o zaliczkę na delegację\n\nWnioskujący: **{{wnioskujacy}}**",
+      "type": "text",
+      "id": "Text_Naglowek",
+      "layout": {
+        "row": "Row_0u0aos1"
+      }
+    },
+    {
+      "label": "Typ delegacji",
+      "values": [
+        {
+          "label": "Krajowa",
+          "value": "KRAJOWA"
+        },
+        {
+          "label": "Zagraniczna",
+          "value": "ZAGRANICZNA"
+        }
+      ],
+      "type": "select",
+      "id": "Field_TypDelegacji",
+      "key": "typDelegacji",
+      "defaultValue": "KRAJOWA",
+      "validate": {
+        "required": true
+      },
+      "layout": {
+        "row": "Row_11c0y8q"
+      }
+    },
+    {
+      "label": "Cel delegacji",
+      "type": "textfield",
+      "id": "Field_Cel",
+      "key": "cel",
+      "validate": {
+        "required": true,
+        "minLength": 5,
+        "maxLength": 200
+      },
+      "layout": {
+        "row": "Row_0q85ui3"
+      }
+    },
+    {
+      "label": "Kwota zaliczki",
+      "type": "number",
+      "id": "Field_Kwota",
+      "key": "kwota",
+      "decimalDigits": 2,
+      "validate": {
+        "required": true,
+        "min": 1,
+        "max": 100000
+      },
+      "layout": {
+        "row": "Row_0zode76"
+      }
+    },
+    {
+      "label": "Waluta",
+      "values": [
+        {
+          "label": "PLN",
+          "value": "PLN"
+        },
+        {
+          "label": "EUR",
+          "value": "EUR"
+        },
+        {
+          "label": "USD",
+          "value": "USD"
+        }
+      ],
+      "type": "select",
+      "id": "Field_Waluta",
+      "key": "waluta",
+      "defaultValue": "EUR",
+      "description": "Przeliczenie na PLN wg. aktualnego kursu NBP",
+      "validate": {
+        "required": true
+      },
+      "conditional": {
+        "hide": "=typDelegacji != \"ZAGRANICZNA\""
+      },
+      "layout": {
+        "row": "Row_1hu6gec"
+      }
+    },
+    {
+      "label": "Rachunek (IBAN)",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1swr0qa",
+        "columns": null
+      },
+      "id": "Field_1rk7h0s",
+      "key": "rachunek",
+      "description": "Np. PL61109010140000071219812874",
+      "validate": {
+        "required": true,
+        "pattern": "^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$"
+      }
+    },
+    {
+      "label": "Planowane koszty",
+      "components": [
+        {
+          "label": "Pozycja",
+          "type": "textfield",
+          "id": "Field_KosztOpis",
+          "key": "opis",
+          "validate": {
+            "required": true
+          },
+          "layout": {
+            "columns": null,
+            "row": "Row_1kjk2t7"
+          }
+        },
+        {
+          "label": "Kwota",
+          "type": "number",
+          "id": "Field_KosztKwota",
+          "key": "kwotaPozycji",
+          "decimalDigits": 2,
+          "validate": {
+            "required": true,
+            "min": 0
+          },
+          "layout": {
+            "columns": null,
+            "row": "Row_0wesxnb"
+          }
+        }
+      ],
+      "showOutline": true,
+      "isRepeating": true,
+      "allowAddRemove": true,
+      "defaultRepetitions": 0,
+      "type": "dynamiclist",
+      "id": "List_Koszty",
+      "path": "koszty",
+      "disableCollapse": false,
+      "nonCollapsedItems": 5,
+      "layout": {
+        "columns": null,
+        "row": "Row_099kpca"
+      }
+    }
+  ],
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.53.0"
+  },
+  "schemaVersion": 19,
+  "type": "default",
+  "id": "wniosek-zaliczka"
+}

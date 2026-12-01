@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_WymagaAkceptacji" name="Czy zaliczka wymaga akceptacji" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.53.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <decision id="wymaga-akceptacji" name="Czy zaliczka wymaga akceptacji przełożonego">
+    <decisionTable id="DecisionTable_WymagaAkceptacji">
+      <input id="Input_Typ" label="Typ delegacji">
+        <inputExpression id="InputExpr_Typ" typeRef="string">
+          <text>typDelegacji</text>
+        </inputExpression>
+        <inputValues id="InputValues_Typ">
+          <text>"KRAJOWA","ZAGRANICZNA"</text>
+        </inputValues>
+      </input>
+      <input id="Input_KwotaPln" label="Kwota w PLN">
+        <inputExpression id="InputExpr_KwotaPln" typeRef="number">
+          <text>kwotaPln</text>
+        </inputExpression>
+      </input>
+      <output id="Output_WymagaAkceptacji" label="Wymaga akceptacji" name="wymagaAkceptacji" typeRef="boolean" />
+      <rule id="Rule_KrajowaMala">
+        <description>Krajowa do 1000 zł — bez akceptacji</description>
+        <inputEntry id="Rule1_In1">
+          <text>"KRAJOWA"</text>
+        </inputEntry>
+        <inputEntry id="Rule1_In2">
+          <text>&lt;= 1000</text>
+        </inputEntry>
+        <outputEntry id="Rule1_Out">
+          <text>false</text>
+        </outputEntry>
+      </rule>
+      <rule id="Rule_KrajowaDuza">
+        <description>Krajowa powyżej 1000 zł — akceptacja przełożonego</description>
+        <inputEntry id="Rule2_In1">
+          <text>"KRAJOWA"</text>
+        </inputEntry>
+        <inputEntry id="Rule2_In2">
+          <text>&gt; 1000</text>
+        </inputEntry>
+        <outputEntry id="Rule2_Out">
+          <text>true</text>
+        </outputEntry>
+      </rule>
+      <rule id="Rule_ZagranicznaMala">
+        <description>Zagraniczna do 3000 zł — bez akceptacji</description>
+        <inputEntry id="Rule3_In1">
+          <text>"ZAGRANICZNA"</text>
+        </inputEntry>
+        <inputEntry id="Rule3_In2">
+          <text>&lt;= 3000</text>
+        </inputEntry>
+        <outputEntry id="Rule3_Out">
+          <text>false</text>
+        </outputEntry>
+      </rule>
+      <rule id="Rule_ZagranicznaDuza">
+        <description>Zagraniczna powyżej 3000 zł — akceptacja przełożonego</description>
+        <inputEntry id="Rule4_In1">
+          <text>"ZAGRANICZNA"</text>
+        </inputEntry>
+        <inputEntry id="Rule4_In2">
+          <text>&gt; 3000</text>
+        </inputEntry>
+        <outputEntry id="Rule4_Out">
+          <text>true</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_WymagaAkceptacji">
+      <dmndi:DMNShape id="DMNShape_WymagaAkceptacji" dmnElementRef="wymaga-akceptacji">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
