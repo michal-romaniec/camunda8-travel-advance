@@ -7,6 +7,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import static pl.romaniec.traveladvance.request.AdvanceRequestVariables.*;
+
 /**
  * Business data of a travel advance request
  * Process state is stored by Camunda internally
@@ -29,21 +31,21 @@ public class TravelAdvanceRepository {
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                         """,
                 processInstanceKey,
-                text(v.get("wnioskujacy")),
-                text(v.get("typDelegacji")),
-                text(v.get("cel")),
-                number(v.get("kwota")),
-                v.get("waluta") == null ? "PLN" : text(v.get("waluta")),   // domestic trip: currency field is hidden
-                number(v.get("kwotaPln")),
-                number(v.get("kurs")),
-                v.get("wymaganaAkceptacja") instanceof Boolean b ? b : null,
-                text(v.get("manager")),
-                text(v.get("decyzja")),
-                text(v.get("komentarz")),
-                text(v.get("dataPrzelewu")),   // "2026-12-01" from the form; H2 casts it to DATE
-                number(v.get("kwotaWyplacona")),
-                text(v.get("walutaWyplaty")),
-                text(v.get("rachunek")),
+                text(v.get(EMPLOYEE)),
+                text(v.get(TRIP_TYPE)),
+                text(v.get(PURPOSE)),
+                number(v.get(AMOUNT)),
+                v.get(CURRENCY) == null ? "PLN" : text(v.get(CURRENCY)),   // domestic trip: currency field is hidden
+                number(v.get(AMOUNT_PLN)),
+                number(v.get(RATE)),
+                v.get(APPROVAL_REQUIRED) instanceof Boolean b ? b : null,
+                text(v.get(MANAGER)),
+                text(v.get(DECISION)),
+                text(v.get(COMMENT)),
+                text(v.get(PAYMENT_DATE)),   // "2026-12-01" from the form; H2 casts it to DATE
+                number(v.get(PAID_AMOUNT)),
+                text(v.get(PAYMENT_CURRENCY)),
+                text(v.get(BANK_ACCOUNT)),
                 status);
     }
 

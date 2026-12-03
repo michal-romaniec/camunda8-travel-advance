@@ -16,6 +16,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import pl.romaniec.traveladvance.nbp.ExchangeRateJobTypes;
+
+import static pl.romaniec.traveladvance.nbp.ExchangeRateVariables.*;
+
 /**
  * Controller for operator 'external app' (externalReference = "import-nbp-operator")
  *
@@ -34,9 +38,9 @@ public class OperatorController {
     @PostMapping("/operator/import")
     public Map<String, Object> startImport(@RequestParam String operator) {
         long key = client.newCreateInstanceCommand()
-                .bpmnProcessId("synchronizacja-kursow-nbp")
+                .bpmnProcessId(ExchangeRateJobTypes.PROCESS_ID)
                 .latestVersion()
-                .variables(Map.of("operator", operator))
+                .variables(Map.of(OPERATOR, operator))
                 .send().join()
                 .getProcessInstanceKey();
         return Map.of("processInstanceKey", key);
@@ -67,16 +71,16 @@ public class OperatorController {
             throw new IllegalArgumentException("Data opublikowania tabeli nie może być z przyszłości");
         }
         Map<String, Object> zmienne = new HashMap<>();
-        zmienne.put("zapis", "RECZNY");
-        zmienne.put("kursEur", rateEur);
-        zmienne.put("kursUsd", rateUsd);
-        zmienne.put("dataTabeli", tableDate.toString());
+        zmienne.put(SAVE_MODE, "RECZNY");
+        zmienne.put(RATE_EUR, rateEur);
+        zmienne.put(RATE_USD, rateUsd);
+        zmienne.put(TABLE_DATE, tableDate.toString());
         return completeTask(key, zmienne);
     }
 
     @PostMapping("/operator/zadania/{key}/ponow")
     public Map<String, Object> restartImport(@PathVariable long key) {
-        return completeTask(key, Map.of("zapis", "PONOW"));
+        return completeTask(key, Map.of(SAVE_MODE, "PONOW"));
     }
 
     private Map<String, Object> completeTask(long key, Map<String, Object> variables) {
@@ -90,7 +94,7 @@ public class OperatorController {
         m.put("nazwa", t.getName());
         m.put("utworzono", String.valueOf(t.getCreationDate()));
         m.put("processInstanceKey", t.getProcessInstanceKey());
-        m.put("bladNbp", errorMessageFromVariable(t.getUserTaskKey(), "errorMessage"));
+        m.put("bladNbp", errorMessageFromVariable(t.getUserTaskKey(), ERROR_MESSAGE));
         return m;
     }
 

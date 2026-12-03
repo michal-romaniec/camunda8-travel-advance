@@ -28,6 +28,10 @@ import java.util.Map;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
+import pl.romaniec.traveladvance.request.AdvanceRequestJobTypes;
+
+import static pl.romaniec.traveladvance.request.AdvanceRequestVariables.*;
+
 /**
  * PortalController and portal.html are AI-generated components for testing purposes.
  *
@@ -43,10 +47,10 @@ import java.util.stream.Collectors;
 @Profile("demo")
 public class PortalController {
 
-    static final String PROCES_WNIOSKU = "wniosek-zaliczka";
+    static final String PROCES_WNIOSKU = AdvanceRequestJobTypes.PROCESS_ID;
     /** Zmienne pokazywane na listach (żeby nie ciągnąć wszystkiego). */
     static final List<String> ZMIENNE_LISTY = List.of(
-            "wnioskujacy", "typDelegacji", "cel", "kwota", "waluta", "kwotaPln", "manager", "decyzja", "status");
+            EMPLOYEE, TRIP_TYPE, PURPOSE, AMOUNT, CURRENCY, AMOUNT_PLN, MANAGER, DECISION, STATUS);
 
     private final CamundaClient client;
     private final ObjectMapper json;
@@ -81,7 +85,7 @@ public class PortalController {
         long key = client.newCreateInstanceCommand()
                 .bpmnProcessId(PROCES_WNIOSKU)
                 .latestVersion()
-                .variables(Map.of("wnioskujacy", wnioskujacy))
+                .variables(Map.of(EMPLOYEE, wnioskujacy))
                 .send().join()
                 .getProcessInstanceKey();
         return Map.of("processInstanceKey", key);
@@ -99,7 +103,7 @@ public class PortalController {
                 .sorted((a, b) -> String.valueOf(b.getStartDate()).compareTo(String.valueOf(a.getStartDate())))
                 .map(pi -> {
                     Map<String, Object> zmienne = zmienneInstancji(pi.getProcessInstanceKey());
-                    if (!wnioskujacy.equals(zmienne.get("wnioskujacy"))) {
+                    if (!wnioskujacy.equals(zmienne.get(EMPLOYEE))) {
                         return null;
                     }
                     Map<String, Object> m = new LinkedHashMap<>();

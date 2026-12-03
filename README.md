@@ -67,6 +67,10 @@ src/main/java/pl/romaniec/traveladvance/
 ├── TravelAdvanceApplication  start Spring Boot + wdrożenie modeli (@Deployment)
 ├── request/                  wniosek o zaliczkę
 │   ├── AdvanceRequestWorkers   job workery: przeliczenie, przełożony, zapis statusu, powiadomienia
+│   ├── AdvanceRequestVariables nazwy zmiennych procesu (stałe)
+│   ├── AdvanceRequestJobTypes  id procesu i typy jobów (stałe)
+│   ├── NotificationVariables   zmienne powiadomienia (@VariablesAsType)
+│   ├── NotificationKind        rodzaje powiadomień z element template
 │   ├── TravelAdvanceRepository zapis stanu wniosku (JdbcTemplate, H2)
 │   ├── ManagerHrService        interfejs: przełożony pracownika
 │   ├── MockManagerHrService    mock (profil demo): mapa przełożonych
@@ -74,6 +78,8 @@ src/main/java/pl/romaniec/traveladvance/
 ├── nbp/                      kursy walut
 │   ├── NbpClient               klient REST API NBP
 │   ├── ExchangeRateWorkers     import kursów, wyznaczenie operatora, ręczny zapis kursów
+│   ├── ExchangeRateVariables   nazwy zmiennych procesu (stałe)
+│   ├── ExchangeRateJobTypes    id procesu, typy jobów i kod błędu BPMN (stałe)
 │   └── ExchangeRateRepository  kursy w bazie, kurs obowiązujący na dziś
 └── web/                      frontend testowy, tylko w profilu demo (patrz „Uwagi”)
     ├── PortalController        zadania z formularzami Camundy
@@ -88,6 +94,7 @@ src/main/java/pl/romaniec/traveladvance/
 - **Idempotentność.** Job może zostać dostarczony więcej niż raz (*at least once*), więc zapisy robią `MERGE`: status po kluczu instancji procesu, kursy po walucie i dacie tabeli.
 - **Jeden worker powiadomień + element template.** Rodzaj powiadomienia, adresata i treść ustawia się w Modelerze z gotowego komponentu. Nowe powiadomienie to zmiana w modelu, bez nowego typu joba.
 - **Ręczne kończenie joba (przykład).** Worker powiadomień ma `autoComplete = false` i sam kończy job (`newCompleteCommand`) albo zgłasza niepowodzenie (`newFailCommand` z ponowieniem). Przy mocku nie jest to potrzebne, bo wynik jest znany od razu. Pokazuje mechanizm, który ma sens przy asynchronicznym API, np. zewnętrznym serwisie mailowym.
+- **Nazwy zmiennych i typy jobów w stałych.** Osobne klasy dla każdego procesu, używane w workerach, kontrolerach i adnotacjach `@JobWorker` / `@Variable` (zalecenie z best practices Camundy).
 - **Mock za interfejsem, wybór przez profil.** Worker zależy od `ManagerHrService`. W profilu `demo` działa mock, a w innym profilu implementacja dla systemu kadrowego (na razie zgłasza wyjątek).
 - **Przyjęcie zadania do realizacji.** Zadanie grupowe (dział płatności) trzeba przyjąć, zanim się je zakończy. Zakończyć może tylko osoba, która je przyjęła.
 
@@ -98,6 +105,7 @@ src/main/java/pl/romaniec/traveladvance/
 | Przełożeni (`MockManagerHrService`, profil `demo`) | mapa w kodzie zamiast systemu kadrowego |
 | Rachunek bankowy | podawany we wniosku; w praktyce pochodziłby z systemu kadrowo-płacowego |
 | Powiadomienia | log w konsoli (`[MAIL mock]`) zamiast maila |
+| Podwójna wysyłka | Job może przyjść ponownie (*at least once*), np. gdy mail poszedł, a potwierdzenie do Camundy nie dotarło. Mock pamięta klucze wysłanych jobów (w pamięci aplikacji) i duplikat kończy bez ponownej wysyłki. Produkcyjnie: klucz joba jako klucz idempotencji w API mailowym. |
 | Wypłata | formularz z danymi przelewu, bez wysyłki przelewu |
 | Logowanie i uprawnienia | Frontend testowy nie ma logowania, użytkownika wybiera się z listy, a każdy może przejąć i zakończyć dowolne zadanie. Aplikacja łączy się z Camundą bez uwierzytelniania (`auth: none`, lokalny C8 Run). |
 | Baza | H2 |
