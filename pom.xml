@@ -7,21 +7,20 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>3.5.7</version>
+    <version>3.5.16</version>
     <relativePath/>
   </parent>
 
   <groupId>pl.romaniec</groupId>
-  <artifactId>zaliczka-delegacja</artifactId>
+  <artifactId>camunda8-travel-advance</artifactId>
   <version>0.1.0-SNAPSHOT</version>
-  <name>zaliczka-delegacja</name>
-  <description>Wniosek o zaliczkę na delegację — Camunda 8 (Zeebe, DMN, formularze, job workery), kursy NBP</description>
+  <name>camunda8-travel-advance</name>
+  <description>Business trip cash advance — Camunda 8 (Zeebe, DMN, forms, job workers), NBP exchange rates</description>
 
   <properties>
     <java.version>21</java.version>
-    <!-- 8.8.9 działało w camunda8-delegacje. Klient starszy o minor działa z nowszym klastrem (C8 Run 8.10.9).
-         Można podnieść do 8.10.x, jeśli Maven ją znajdzie. -->
-    <camunda.version>8.8.9</camunda.version>
+    <!-- Client 8.8.x (Spring Boot 3.5) works with the local C8 Run 8.10.x cluster (older client, newer cluster). -->
+    <camunda.version>8.8.22</camunda.version>
   </properties>
 
   <dependencies>
